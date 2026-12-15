@@ -14,7 +14,7 @@
 Use [Lucide](https://lucide.dev/icons/) and [Lucide Lab](https://github.com/lucide-icons/lucide/tree/main/packages/lab) icons in [Slint](https://slint.dev/).
 Pick an icon by name and bind its size, stroke, and fill to your UI. Lucide Slint draws each icon with Slint's [`Path`](https://docs.slint.dev/latest/docs/slint/reference/elements/path/) elements, so you can change its appearance without editing SVG files.
 
-[Installation](#installation) · [Examples](#examples) · [API reference](#api-reference) · [Troubleshooting](#troubleshooting) · [Interactive tutorial](https://lance.hk/p/displaying-icons-in-slint/#tutorial)
+[Installation](#installation) · [Find an icon](#find-an-icon) · [Examples](#examples) · [API reference](#api-reference) · [Troubleshooting](#troubleshooting) · [Interactive tutorial](https://lance.hk/p/displaying-icons-in-slint/#tutorial)
 
 <p align="center">
   <img src="./assets/example1.webp" width="712" alt="Five weather icons from sunrise to moonrise, each with a different stroke color">
@@ -40,8 +40,6 @@ export component MainWindow inherits Window {
     }
 }
 ```
-
-To find another icon, search the [Lucide catalog](https://lucide.dev/icons/) and use the PascalCase name. For example, [`cloud-rain`](https://lucide.dev/icons/cloud-rain) becomes `IconSet.CloudRain`.
 
 ## Installation
 
@@ -100,6 +98,18 @@ Replace the `@lucide` and `@lucide-lab` imports in the examples with relative pa
 import { IconDisplay, IconSet, Icon } from "lucide.slint";
 import { LabIconSet } from "lucide-lab.slint";
 ```
+
+## Find an icon
+
+`IconSet` uses PascalCase names. For example, [`cloud-rain`](https://lucide.dev/icons/cloud-rain) becomes `IconSet.CloudRain`.
+
+1. Select an icon in the [Lucide catalog](https://lucide.dev/icons/), such as `a-arrow-down`.
+2. Click the arrow next to the **Copy** button to open the menu.
+3. Choose **Copy Component Name** to copy `AArrowDown`. In Slint, use `IconSet.AArrowDown`.
+
+<p align="center">
+  <img src="./assets/find-an-icon.webp" width="712" alt="The Lucide catalog with a-arrow-down selected, the copy menu open, and Copy Component Name highlighted">
+</p>
 
 ## Examples
 
