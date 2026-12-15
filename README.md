@@ -1,308 +1,272 @@
 <p align="center">
-  <a href="https://github.com/cnlancehu/lucide-slint#gh-light-mode-only">
-    <img src="./assets/logo-light.svg#gh-light-mode-only" width="600">
-  </a>
-  <a href="https://github.com/cnlancehu/lucide-slint#gh-dark-mode-only">
-    <img src="./assets/logo-dark.svg#gh-dark-mode-only" width="600">
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-dark.svg">
+    <img src="./assets/logo-light.svg" alt="Lucide Slint" width="600">
+  </picture>
 </p>
 
 <p align="center">
   <a href="https://crates.io/crates/lucide-slint"><img alt="Crates.io" src="https://img.shields.io/crates/v/lucide-slint"></a>
 </p>
 
-## Lucide Slint
+# Lucide Slint
 
-Implementation of the [Lucide icon library](https://github.com/lucide-icons/lucide)
-for [Slint](https://github.com/slint-ui/slint).
+Use [Lucide](https://lucide.dev/icons/) and [Lucide Lab](https://github.com/lucide-icons/lucide/tree/main/packages/lab) icons in [Slint](https://slint.dev/).
+Pick an icon by name and bind its size, stroke, and fill to your UI. Lucide Slint draws each icon with Slint's [`Path`](https://docs.slint.dev/latest/docs/slint/reference/elements/path/) elements, so you can change its appearance without editing SVG files.
 
-Use lucide icons in your Slint applications with ease!
+[Installation](#installation) · [Examples](#examples) · [API reference](#api-reference) · [Troubleshooting](#troubleshooting) · [Interactive tutorial](https://lance.hk/p/displaying-icons-in-slint/#tutorial)
 
-## [✨ Detailed tutorial](https://lance.hk/p/displaying-icons-in-slint/)
+<p align="center">
+  <img src="./assets/example1.webp" width="712" alt="Five weather icons from sunrise to moonrise, each with a different stroke color">
+</p>
 
-For a deep dive into Lucide Slint's internals, interactive examples and more explanation, I have [a post](https://lance.hk/p/displaying-icons-in-slint/) all about it!
+After [installing the library](#installation), try this in `ui/main.slint`. Each `IconDisplay` draws one icon from `IconSet`.
 
-There are also [some tips](https://lance.hk/p/displaying-icons-in-slint/#tips) that might be helpful.
+```slint
+import { IconDisplay, IconSet } from "@lucide";
 
-## Features
+export component MainWindow inherits Window {
+    background: #151b2b;
 
-**🚀 Optimized Performance**
+    HorizontalLayout {
+        padding: 24px;
+        spacing: 32px;
 
-All icons are pre-converted to Slint [Path elements](https://docs.slint.dev/latest/docs/slint/reference/elements/path/), eliminating runtime SVG parsing overhead. This ensures faster rendering and a reduced memory footprint.
+        IconDisplay { icon: IconSet.Sunrise;   size: 36px; stroke: #ff997c; }
+        IconDisplay { icon: IconSet.Sun;       size: 36px; stroke: #ffcf65; }
+        IconDisplay { icon: IconSet.CloudSun;  size: 36px; stroke: #82e3bf; }
+        IconDisplay { icon: IconSet.CloudRain; size: 36px; stroke: #80caff; }
+        IconDisplay { icon: IconSet.MoonStar;  size: 36px; stroke: #bcabff; }
+    }
+}
+```
 
-**🎨 Full Property Support**
-
-Every configuration property from the official Lucide package is fully supported, giving you complete control over the appearance of your icons.
-
-**🔄 Automated Version Syncing**
-
-Automatically synced with the latest Lucide releases via GitHub Actions. Access the newest icons instantly with a simple `cargo update`.
+To find another icon, search the [Lucide catalog](https://lucide.dev/icons/) and use the PascalCase name. For example, [`cloud-rain`](https://lucide.dev/icons/cloud-rain) becomes `IconSet.CloudRain`.
 
 ## Installation
 
-### Requirements
+Start with a Slint **1.15+** project. For `no_std`, use **Slint 1.17+** and check the [software renderer requirements](#icons-are-missing-on-an-embedded-device).
 
-The latest version of lucide-slint requires **Slint 1.15+**.
+### Rust with Cargo
 
-For **no_std environments**, lucide-slint requires **Slint 1.17+**.
+Add `lucide-slint` alongside `slint-build` as a **build dependency**.
 
-Please ensure your project is using a compatible version of Slint to avoid compatibility issues.
-
-### Rust (Cargo)
-
-In an existing Slint project, run the following command to add lucide-slint as a **build** dependency:
-
-```bash
-cargo add lucide-slint --build
+```sh
+cargo add --build lucide-slint
 ```
 
-Add the following to your `build.rs` file to import `lucide-slint` as a Slint library:
+In `build.rs`, register the bundled files with the Slint compiler. Replace `ui/main.slint` with your entry file and omit the `"lucide-lab"` line if you only need the main set.
 
 ```rust
 use std::{collections::HashMap, path::PathBuf};
 
 fn main() {
-    let library = HashMap::from([
-        ("lucide".to_string(), PathBuf::from(lucide_slint::lib())),
-        (
-            // If you are not going to use Lucide Lab, remove this tuple
-            "lucide-lab".to_string(),
-            PathBuf::from(lucide_slint::lib_lab()),
-        ),
+    let libraries = HashMap::from([
+        ("lucide".into(), PathBuf::from(lucide_slint::lib())),
+        ("lucide-lab".into(), PathBuf::from(lucide_slint::lib_lab())),
     ]);
-    let config = slint_build::CompilerConfiguration::new().with_library_paths(library);
-
-    slint_build::compile_with_config("ui/main.slint", config).expect("Slint build failed");
+    let config = slint_build::CompilerConfiguration::new().with_library_paths(libraries);
+    slint_build::compile_with_config("ui/main.slint", config).unwrap();
 }
 ```
 
-### C++ (CMake)
+### C++ with CMake
 
-For C++ projects using CMake, append the following to your `CMakeLists.txt` file to download and register the
-lucide-slint library:
+The release package requires **CMake 3.21+**. In `CMakeLists.txt`, fetch the package and add `LIBRARY_PATHS` to your existing `slint_target_sources` call. Substitute your target name and entry file.
 
 ```cmake
+include(FetchContent)
+
 FetchContent_Declare(
     LucideSlint
     URL https://github.com/cnlancehu/lucide-slint/releases/latest/download/cmake.tar.gz
 )
-
 FetchContent_MakeAvailable(LucideSlint)
-```
 
-Setup with Lucide & Lucide Lab:
-
-```cmake
-slint_target_sources(my_application ui/app-window.slint
+slint_target_sources(my_application ui/main.slint
     LIBRARY_PATHS ${LucideSlint_LIBRARY_PATHS}
 )
 ```
 
-Setup with Lucide only:
+For the main set alone, use `${LucideSlint_LUCIDE_LIBRARY_PATH}` in place of `${LucideSlint_LIBRARY_PATHS}`.
 
-```cmake
-slint_target_sources(my_application ui/app-window.slint
-    LIBRARY_PATHS ${LucideSlint_LUCIDE_LIBRARY_PATH}
-)
-```
+### Manual installation
 
-### Manual
+Download [`lucide.slint`](https://github.com/cnlancehu/lucide-slint/releases/latest/download/lucide.slint) and place it beside `ui/main.slint`. For Lab icons, put [`lucide-lab.slint`](https://github.com/cnlancehu/lucide-slint/releases/latest/download/lucide-lab.slint) in the same directory. It imports `lucide.slint` by filename.
 
-Download the latest `lucide.slint` from the [releases page](https://github.com/cnlancehu/lucide-slint/releases/latest) and place it in your project.
-
-## Usage
-
-Then you can use lucide icons in your Slint files like this:
-
-<image align="right" src="./assets/example1.webp" width="20%" />
+Replace the `@lucide` and `@lucide-lab` imports in the examples with relative paths.
 
 ```slint
-import { IconDisplay, IconSet } from "@lucide";
+import { IconDisplay, IconSet, Icon } from "lucide.slint";
+import { LabIconSet } from "lucide-lab.slint";
+```
 
-export component Example {
+## Examples
+
+For the first two examples, replace the `HorizontalLayout` in the weather window above.
+
+### Fill an icon
+
+<img align="right" src="./assets/example2.webp" width="30%" alt="A cloud outline and the same cloud with a blue fill">
+
+Use `stroke` for the outline and `stroke-fill` for the interior. A fill is visible where the path encloses an area. Shapes already filled in the original SVG use the `stroke` brush for their fill.
+
+```slint
+HorizontalLayout {
+    padding: 20px;
+    spacing: 24px;
+
     IconDisplay {
-        icon: IconSet.FilePlay;   // set the icon to display
-        stroke: #c8f3e5;        // set the stroke color
-        stroke-width: 1.5;        // set the stroke width
-        size: 24px;               // set the icon size
+        icon: IconSet.Cloud;
+        size: 48px;
+        stroke: #a8dcff;
     }
-}
-```
-
-Or, you could just use icons with default `size`, `stroke` and `stroke-width`:
-
-<image align="right" src="./assets/example2.webp" width="20%" />
-
-```slint
-import { IconDisplay, IconSet } from "@lucide";
-
-export component Example {
     IconDisplay {
-        icon: IconSet.ScanText;
+        icon: IconSet.Cloud;
+        size: 48px;
+        stroke: #a8dcff;
+        stroke-fill: #3785c5;
     }
 }
 ```
 
-Try `stroke-fill` property to get filled icons:
+### Keep the stroke width fixed
 
-**Note:** The `stroke-fill` property only works for icons that have a defined fill area. Also, it is not guaranteed that all icons will look good when filled.
+<img align="right" src="./assets/example3.webp" width="30%" alt="Two 48px suns with a 4px stroke on the left and a 2px stroke on the right">
 
-<image align="right" src="./assets/example3.webp" width="20%" />
+Both suns use the default `stroke-width` of `2`. Doubling the icon size from `24px` to `48px` doubles the stroke to `4px` on the left. On the right, `absolute-stroke-width: true` keeps it at `2px`.
 
 ```slint
-import { IconDisplay, IconSet } from "@lucide";
+HorizontalLayout {
+    padding: 20px;
+    spacing: 24px;
 
-export component Example {
-    VerticalLayout {
-        IconDisplay {
-            icon: IconSet.TreeDeciduous;
-            stroke: #7faf6a;
-        }
-
-        IconDisplay {
-            icon: IconSet.TreeDeciduous;
-            stroke: #7faf6a;
-            stroke-fill: #a1c88f;
-        }
+    IconDisplay {
+        icon: IconSet.Sun;
+        size: 48px;
+        stroke: #ffcf65;
+    }
+    IconDisplay {
+        icon: IconSet.Sun;
+        size: 48px;
+        stroke: #ffcf65;
+        absolute-stroke-width: true;
     }
 }
 ```
 
-Customize the icon display by inheriting `IconDisplay` to reuse your desired properties:
+### Share a style across Lucide and Lucide Lab
 
-<image align="right" src="./assets/example4.webp" width="20%" />
+<img align="right" src="./assets/example4.webp" width="30%" alt="A Lucide snowflake and a Lucide Lab snowman with matching mint strokes">
+
+Both sets return the same `Icon` type. Inherit from `IconDisplay` to define the size, color, and line weight once. This example requires both libraries.
 
 ```slint
 import { IconDisplay, IconSet } from "@lucide";
+import { LabIconSet } from "@lucide-lab";
 
-// My custom icon display component with purple stroke and a stroke width of 1.5
-export component MyIconDisplay inherits IconDisplay {
-    stroke: #8e8cd8;
+component WinterIcon inherits IconDisplay {
+    size: 48px;
+    stroke: #91eedb;
     stroke-width: 1.5;
 }
 
-export component Example {
-    VerticalLayout {
-        MyIconDisplay {
-            icon: IconSet.NotebookPen;
-        }
+export component MainWindow inherits Window {
+    background: #151b2b;
 
-        MyIconDisplay {
-            icon: IconSet.LampDesk;
-        }
+    HorizontalLayout {
+        padding: 20px;
+        spacing: 24px;
+
+        WinterIcon { icon: IconSet.Snowflake; }
+        WinterIcon { icon: LabIconSet.Snowman; }
     }
 }
 ```
 
-Or, use an icon from the Lucide Lab:
+### Accept an optional icon
+
+<img align="right" src="./assets/example5.webp" width="30%" alt="A rain icon beside the forecast and a timestamp below it with no icon or extra indentation">
+
+Declare an `Icon` property on your component. An empty icon has no paths, so a conditional `IconDisplay` lets the label use the full row when the caller omits the icon.
 
 ```slint
-import { IconDisplay } from "@lucide";
-import { LabIconSet } from "@lucide-lab";
+import { Icon, IconDisplay, IconSet } from "@lucide";
 
-export component Example {
-    IconDisplay {
-        icon: LabIconSet.FlowerPot;
-    }
-}
-```
-
-## Reference
-
-### Icon Properties
-
-These properties align with the standard Lucide icon configuration.
-
-`IconDisplay` has the following properties:
-
-| Property                | Type                                                                                 | Description                                                                    | Default       | Reference                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `icon`                  | [Icon](#icon)                                                                        | The specific icon to display from the IconSet enum                             | -             | -                                                                                                               |
-| `size`                  | [length](https://docs.slint.dev/latest/docs/slint/reference/primitive-types/#length) | The size of the icon                                                           | `24px`        | [Sizing](https://lucide.dev/guide/react/basics/sizing)                                                          |
-| `stroke`                | [brush](https://docs.slint.dev/latest/docs/slint/reference/colors-and-brushes/#_top) | The stroke color of the icon                                                   | `white`       | [Color](https://lucide.dev/guide/react/basics/color)                                                            |
-| `stroke-fill`           | [brush](https://docs.slint.dev/latest/docs/slint/reference/colors-and-brushes/#_top) | The stroke fill color of the icon                                              | `transparent` | [Filled Icons](https://lucide.dev/guide/react/advanced/filled-icons)                                            |
-| `stroke-width`          | float (unit: px)                                                                     | The stroke width of the icon                                                   | `2`           | [Stroke width](https://lucide.dev/guide/react/basics/stroke-width#adjusting-stroke-width-with-strokewidth-prop) |
-| `absolute-stroke-width` | bool                                                                                 | Whether the size of the stroke width will be relative to the size of the icon. | `false`       | [Absolute stroke width](https://lucide.dev/guide/react/basics/stroke-width#absolute-stroke-width)               |
-
-### Library Exports
-
-All exports can be imported as follows:
-
-```slint
-import { IconDisplay, IconSet, Icon } from "@lucide";
-import { LabIconSet } from "@lucide-lab";
-```
-
-#### Icon
-
-A struct representing an icon, which can be used as a property for `IconDisplay`.
-
-When writing a custom component that displays an icon, you can use `Icon` as the property type. For example:
-
-```slint
-import { Icon, IconDisplay } from "@lucide";
-
-export component MyComponent {
+component ForecastRow inherits HorizontalLayout {
     in property <Icon> icon;
+    in property <string> label;
+    spacing: 8px;
 
-    IconDisplay {
-        icon: icon;
+    if root.icon.paths.length > 0: IconDisplay {
+        icon: root.icon;
+        stroke: #80caff;
     }
+    Text { text: root.label; color: white; vertical-alignment: center; }
 }
 
-// Usage
-import { IconSet } from "@lucide";
+export component MainWindow inherits Window {
+    background: #151b2b;
 
-MyComponent {
-    icon: IconSet.AArrowDown;
-}
-```
-
-#### IconSet
-
-A Global containing all available icons. Each icon is represented as a property of type [`Icon`](#icon).
-
-#### LabIconSet
-
-A Global containing all available icons from the Lucide Lab package. Each icon is represented as a property of type [`Icon`](#icon), just like IconSet.
-
-#### IconDisplay
-
-A component that displays a Lucide icon.
-
-## Available Icons
-
-You can search for an icon on the [Lucide Icons](https://lucide.dev/icons/) website.
-
-To use it in Lucide Slint, follow these steps:
-
-1. Click an icon to open its details.
-   `a-arrow-down`
-2. Click the **ChevronUp button** to expand the copy menu.
-3. Select **Copy Component Name** to get the icon's PascalCase name.
-   `AArrowDown`
-
-![Image guide for the operations](./assets/find-an-icon.webp)
-
-Then use its PascalCase name with `IconSet`:
-
-```slint
-import { IconDisplay, IconSet } from "@lucide";
-
-export component Example {
-    IconDisplay {
-        icon: IconSet.AArrowDown;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        ForecastRow { icon: IconSet.CloudRain; label: "Rain until noon"; }
+        ForecastRow { label: "Updated 5 minutes ago"; }
     }
 }
 ```
+
+## API reference
+
+### IconDisplay
+
+| Property                  | Type     | Default       | Effect                                                        |
+| ------------------------- | -------- | ------------- | ------------------------------------------------------------- |
+| `icon`                    | `Icon`   | Empty         | Selects the paths to draw.                                    |
+| `size`                    | `length` | `24px`        | Sets both width and height.                                   |
+| `stroke`                  | `brush`  | `#fff`        | Paints outlines and originally filled shapes.                 |
+| `stroke-fill`             | `brush`  | `transparent` | Fills paths that have no fill in the source SVG.              |
+| `stroke-width`            | `float`  | `2`           | Sets the base line width at `24px`.                           |
+| `absolute-stroke-width`   | `bool`   | `false`       | Keeps the line width constant in logical pixels when enabled. |
+| `calculated-stroke-width` | `length` | Computed      | Reports the effective line width (read-only).                 |
+
+### Library exports
+
+| Import        | Name          | Purpose                                                                        |
+| ------------- | ------------- | ------------------------------------------------------------------------------ |
+| `@lucide`     | `IconDisplay` | Component that draws an icon.                                                  |
+| `@lucide`     | `IconSet`     | Global with one `Icon` property per Lucide icon.                               |
+| `@lucide`     | `Icon`        | Struct containing a list of paths (`paths: [PathElem]`).                       |
+| `@lucide`     | `PathElem`    | Struct with the path commands (`command`) and original fill flag (`has_fill`). |
+| `@lucide-lab` | `LabIconSet`  | Global with one `Icon` property per Lucide Lab icon.                           |
+
+## Troubleshooting
+
+### The editor cannot find `@lucide`
+
+If the application builds but your editor reports a missing import, point the language server to the same `.slint` files as the compiler. For example, if you keep copies in `ui/icons/`, add this to `.vscode/settings.json`.
+
+```json
+{
+    "slint.libraryPaths": {
+        "lucide": "ui/icons/lucide.slint",
+        "lucide-lab": "ui/icons/lucide-lab.slint"
+    }
+}
+```
+
+Other editors can pass `-L lucide=ui/icons/lucide.slint -L lucide-lab=ui/icons/lucide-lab.slint` to [`slint-lsp`](https://docs.slint.dev/latest/docs/slint/guide/language/coding/file/). Omit the Lab mapping if unused.
+
+### A widget expects an `image`
+
+An `Icon` stores path data. Slint cannot assign it to an `image` property such as `Image.source`. Use an SVG or bitmap for widgets that require an `image`, or [accept an `Icon` in your own component](#accept-an-optional-icon) and draw it with `IconDisplay`.
+
+### Icons are missing on an embedded device
+
+Slint's [software renderer](https://docs.slint.dev/latest/docs/slint/guide/backends-and-renderers/backends_and_renderers/) draws `Path` elements only when rendering into a buffer. Line-by-line rendering skips them. In Rust `no_std` builds, also enable the `software-renderer-path` feature on the `slint` dependency.
 
 ## License
 
-This project is licensed under either of:
-
-- [Apache License, Version 2.0](LICENSE-APACHE)
-- [MIT license](LICENSE-MIT)
-
-at your option.
-
-The Lucide icons are licensed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
+Lucide Slint is available under the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE), at your option.
+See the [Lucide license](https://github.com/lucide-icons/lucide/blob/main/LICENSE) for the icon licenses and Feather attribution.
